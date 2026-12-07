@@ -9,9 +9,8 @@ endif
 TOPDIR ?= $(CURDIR)
 include $(DEVKITPRO)/libnx/switch_rules
 
-# Налаштування гри
 APP_TITLE   := Switch Chess
-APP_AUTHOR  := YourName
+APP_AUTHOR  := SwitchDev
 APP_VERSION := 1.0.0
 APP_ICON    := $(TOPDIR)/icon.jpg
 
@@ -23,13 +22,12 @@ INCLUDES    := include
 ARCH        := -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE
 
 CFLAGS      := -g -Wall -O2 -ffunction-sections $(ARCH) $(DEFINES)
-CFLAGS      += $(INCLUDE) -D__SWITCH__ `sdl2-config --cflags`
+CFLAGS      += $(INCLUDE) -D__SWITCH__ $(shell $(PORTLIBS_PATH)/bin/sdl2-config --cflags)
 CXXFLAGS    := $(CFLAGS) -fno-rtti -fno-exceptions -std=gnu++17
 
 LDFLAGS     := -specs=$(DEVKITPRO)/libnx/switch.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map)
 
-# Підключення SDL2 та стандартних бібліотек Switch
-LIBS        := `sdl2-config --libs` -lSDL2_image -lSDL2_ttf -lnx
+LIBS        := $(shell $(PORTLIBS_PATH)/bin/sdl2-config --libs) -lnx
 
 #---------------------------------------------------------------------------------
 ifneq ($(BUILD),$(notdir $(CURDIR)))
@@ -49,10 +47,6 @@ export INCLUDE  := $(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) \
                    -I$(CURDIR)/$(BUILD)
 
 export LIBPATHS := $(foreach dir,$(LIBDIRS),-L$(dir)/lib)
-
-ifneq ($(ROMFS),)
-	export ROMFS_PATH := $(CURDIR)/$(ROMFS)
-endif
 
 .PHONY: $(BUILD) clean all
 
