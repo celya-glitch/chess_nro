@@ -1,0 +1,31 @@
+name: Build Switch NRO
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: devkitpro/devkita64:latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install SDL2 packages
+        run: |
+          dkp-pacman -Syu --noconfirm switch-sdl2 switch-sdl2_image switch-sdl2_ttf
+
+      - name: Build NRO
+        run: |
+          make
+
+      - name: Upload NRO Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: switch-chess-nro
+          path: switch-chess.nro
