@@ -106,6 +106,7 @@ bool isKingInCheck(int b[8][8], bool whiteKing) {
         if (m.toR == kr && m.toC == kc) return true;
     return false;
 }
+
 std::vector<Move> getAllLegalMoves(int b[8][8], bool isWhiteTurn) {
     std::vector<Move> pseudo, legal;
     for (int r = 0; r < 8; ++r)
@@ -127,29 +128,95 @@ std::vector<Move> getAllLegalMoves(int b[8][8], bool isWhiteTurn) {
     }
     return legal;
 }
+void fillCircle(SDL_Renderer* ren, int cx, int cy, int r) {
+    for (int dy = -r; dy <= r; ++dy) {
+        int dx = (int)std::sqrt(r * r - dy * dy);
+        SDL_RenderDrawLine(ren, cx - dx, cy + dy, cx + dx, cy + dy);
+    }
+}
 
 void drawPiece(SDL_Renderer* ren, int piece, int x, int y) {
     if (piece == 0) return;
     bool isWhite = piece > 0;
     int type = std::abs(piece);
 
-    SDL_Color fill = isWhite ? SDL_Color{245, 245, 245, 255} : SDL_Color{35, 35, 40, 255};
-    SDL_Color trim = isWhite ? SDL_Color{30, 30, 30, 255}    : SDL_Color{210, 180, 90, 255};
+    SDL_Color fill = isWhite ? SDL_Color{245, 245, 248, 255} : SDL_Color{32, 34, 40, 255};
+    SDL_Color trim = isWhite ? SDL_Color{25, 25, 30, 255}    : SDL_Color{220, 185, 95, 255};
 
     int cx = x + TILE_SIZE / 2;
-    int cy = y + TILE_SIZE / 2;
-    int size = 14 + type * 3;
+    int bot = y + TILE_SIZE - 10;
 
-    SDL_Rect body = {cx - size / 2, cy - size / 2 + 4, size, size};
+    SDL_Rect base1 = {cx - 22, bot - 6, 44, 6};
+    SDL_Rect base2 = {cx - 17, bot - 11, 34, 5};
     SDL_SetRenderDrawColor(ren, fill.r, fill.g, fill.b, 255);
-    SDL_RenderFillRect(ren, &body);
-
+    SDL_RenderFillRect(ren, &base1);
+    SDL_RenderFillRect(ren, &base2);
     SDL_SetRenderDrawColor(ren, trim.r, trim.g, trim.b, 255);
-    SDL_RenderDrawRect(ren, &body);
+    SDL_RenderDrawRect(ren, &base1);
+    SDL_RenderDrawRect(ren, &base2);
 
-    for (int i = 0; i < type; ++i) {
-        SDL_Rect mark = {cx - 10 + i * 4, cy - size / 2 - 4, 2, 6};
-        SDL_RenderFillRect(ren, &mark);
+    SDL_SetRenderDrawColor(ren, fill.r, fill.g, fill.b, 255);
+
+    if (type == 1) {
+        SDL_Rect body = {cx - 10, bot - 28, 20, 17};
+        SDL_RenderFillRect(ren, &body);
+        fillCircle(ren, cx, bot - 35, 9);
+        SDL_SetRenderDrawColor(ren, trim.r, trim.g, trim.b, 255);
+        SDL_RenderDrawRect(ren, &body);
+    } else if (type == 2) {
+        SDL_Rect neck  = {cx - 8, bot - 36, 18, 25};
+        SDL_Rect snout = {cx - 18, bot - 42, 22, 12};
+        SDL_Rect ear   = {cx + 2, bot - 48, 6, 8};
+        SDL_RenderFillRect(ren, &neck);
+        SDL_RenderFillRect(ren, &snout);
+        SDL_RenderFillRect(ren, &ear);
+        SDL_SetRenderDrawColor(ren, trim.r, trim.g, trim.b, 255);
+        SDL_RenderDrawRect(ren, &neck);
+        SDL_RenderDrawRect(ren, &snout);
+        SDL_Rect eye = {cx - 11, bot - 39, 3, 3};
+        SDL_RenderFillRect(ren, &eye);
+    } else if (type == 3) {
+        SDL_Rect body = {cx - 11, bot - 35, 22, 24};
+        SDL_RenderFillRect(ren, &body);
+        fillCircle(ren, cx, bot - 39, 10);
+        fillCircle(ren, cx, bot - 51, 3);
+        SDL_SetRenderDrawColor(ren, trim.r, trim.g, trim.b, 255);
+        SDL_RenderDrawRect(ren, &body);
+        SDL_RenderDrawLine(ren, cx - 5, bot - 43, cx + 5, bot - 35);
+    } else if (type == 4) {
+        SDL_Rect tower = {cx - 14, bot - 38, 28, 27};
+        SDL_Rect top   = {cx - 17, bot - 45, 34, 7};
+        SDL_RenderFillRect(ren, &tower);
+        SDL_RenderFillRect(ren, &top);
+        for (int i = -1; i <= 1; ++i) {
+            SDL_Rect battlement = {cx + i * 12 - 4, bot - 51, 8, 6};
+            SDL_RenderFillRect(ren, &battlement);
+        }
+        SDL_SetRenderDrawColor(ren, trim.r, trim.g, trim.b, 255);
+        SDL_RenderDrawRect(ren, &tower);
+        SDL_RenderDrawRect(ren, &top);
+    } else if (type == 5) {
+        SDL_Rect body = {cx - 12, bot - 42, 24, 31};
+        SDL_RenderFillRect(ren, &body);
+        for (int i = -2; i <= 2; ++i) {
+            int spikeH = (i == 0) ? 12 : (std::abs(i) == 1 ? 9 : 6);
+            SDL_Rect spike = {cx + i * 7 - 2, bot - 42 - spikeH, 4, spikeH};
+            SDL_RenderFillRect(ren, &spike);
+            fillCircle(ren, cx + i * 7, bot - 43 - spikeH, 2);
+        }
+        SDL_SetRenderDrawColor(ren, trim.r, trim.g, trim.b, 255);
+        SDL_RenderDrawRect(ren, &body);
+    } else if (type == 6) {
+        SDL_Rect body   = {cx - 13, bot - 42, 26, 31};
+        SDL_Rect crossV = {cx - 2, bot - 57, 4, 15};
+        SDL_Rect crossH = {cx - 7, bot - 52, 14, 4};
+        SDL_RenderFillRect(ren, &body);
+        SDL_RenderFillRect(ren, &crossV);
+        SDL_RenderFillRect(ren, &crossH);
+        SDL_SetRenderDrawColor(ren, trim.r, trim.g, trim.b, 255);
+        SDL_RenderDrawRect(ren, &body);
+        SDL_RenderDrawRect(ren, &crossV);
+        SDL_RenderDrawRect(ren, &crossH);
     }
 }
 
