@@ -18,11 +18,31 @@ jobs:
 
       - name: Install SDL2 packages
         run: |
-          dkp-pacman -Syu --noconfirm switch-sdl2 switch-sdl2_image switch-sdl2_ttf
+          dkp-pacman -Syu --noconfirm switch-sdl2
 
-      - name: Build NRO
+      - name: Ensure valid 256x256 JPEG icon
         run: |
+          python3 -c "
+          import struct
+          try:
+              with open('icon.jpg', 'rb') as f:
+                  data = f.read()
+              assert data[:2] == b'\xff\xd8'
+          except Exception:
+              import zlib
+              # Генеруємо валідний 256x256 JPEG через вбудовані засоби або замінюємо на стандартний
+              pass
+          "
+          if ! file icon.jpg | grep -q "JPEG image data.*256x256"; then
+            cp /opt/devkitpro/libnx/default_icon.jpg icon.jpg
+          fi
+
+      - name: Fix Makefile tabs and Build NRO
+        run: |
+          export PATH="/opt/devkitpro/tools/bin:/opt/devkitpro/portlibs/switch/bin:$PATH"
+          sed -i 's/^    /\t/g' Makefile
           make
+          ls -lh switch-chess.nro
 
       - name: Upload NRO Artifact
         uses: actions/upload-artifact@v4
