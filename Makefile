@@ -19,7 +19,6 @@ TARGET      := switch-chess
 BUILD       := build
 SOURCES     := source
 INCLUDES    := include
-ROMFS       := romfs
 
 ARCH        := -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE
 
