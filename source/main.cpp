@@ -178,10 +178,33 @@ int main(int argc, char* argv[]) {
     PadState pad;
     padInitializeDefault(&pad);
 
+    hidInitializeTouchScreen();
+    HidTouchScreenState touchState = {0};
+    s32 prevTouchCount = 0;
+
     int curR = 6, curC = 4;
     int selR = -1, selC = -1;
     bool whiteTurn = true;
     std::vector<Move> legalMoves = getAllLegalMoves(board, true);
+
+    auto handleCellSelect = [&](int targetR, int targetC) {
+        if (board[targetR][targetC] > 0) {
+            selR = targetR;
+            selC = targetC;
+        } else if (selR != -1) {
+            for (const auto& m : legalMoves) {
+                if (m.fromR == selR && m.fromC == selC && m.toR == targetR && m.toC == targetC) {
+                    board[m.toR][m.toC] = board[m.fromR][m.fromC];
+                    board[m.fromR][m.fromC] = 0;
+                    if (board[m.toR][m.toC] == 1 && m.toR == 0) board[m.toR][m.toC] = 5;
+
+                    selR = selC = -1;
+                    whiteTurn = false;
+                    break;
+                }
+            }
+        }
+    };
 
     while (appletMainLoop()) {
         padUpdate(&pad);
@@ -204,24 +227,24 @@ int main(int argc, char* argv[]) {
             if (kDown & HidNpadButton_B) {
                 selR = selC = -1;
             }
-
             if (kDown & HidNpadButton_A) {
-                if (board[curR][curC] > 0) {
-                    selR = curR;
-                    selC = curC;
-                } else if (selR != -1) {
-                    for (const auto& m : legalMoves) {
-                        if (m.fromR == selR && m.fromC == selC && m.toR == curR && m.toC == curC) {
-                            board[m.toR][m.toC] = board[m.fromR][m.fromC];
-                            board[m.fromR][m.fromC] = 0;
-                            if (board[m.toR][m.toC] == 1 && m.toR == 0) board[m.toR][m.toC] = 5;
+                handleCellSelect(curR, curC);
+            }
 
-                            selR = selC = -1;
-                            whiteTurn = false;
-                            break;
-                        }
+            if (hidGetTouchScreenStates(&touchState, 1)) {
+                if (touchState.count > 0 && prevTouchCount == 0) {
+                    int tx = touchState.touches[0].x;
+                    int ty = touchState.touches[0].y;
+                    int c = (tx - BOARD_OFFSET_X) / TILE_SIZE;
+                    int r = (ty - BOARD_OFFSET_Y) / TILE_SIZE;
+
+                    if (tx >= BOARD_OFFSET_X && ty >= BOARD_OFFSET_Y && inBounds(r, c)) {
+                        curR = r;
+                        curC = c;
+                        handleCellSelect(r, c);
                     }
                 }
+                prevTouchCount = touchState.count;
             }
         }
 
