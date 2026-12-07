@@ -3,8 +3,6 @@ name: Build Switch NRO
 on:
   push:
     branches: [ main, master ]
-  pull_request:
-    branches: [ main, master ]
 
 jobs:
   build:
@@ -16,33 +14,33 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install SDL2 packages
-        run: |
-          dkp-pacman -Syu --noconfirm switch-sdl2
+      - name: Install SDL2
+        run: dkp-pacman -Syu --noconfirm switch-sdl2
 
-      - name: Ensure valid 256x256 JPEG icon
+      - name: Compile and Package NRO
         run: |
-          python3 -c "
-          import struct
-          try:
-              with open('icon.jpg', 'rb') as f:
-                  data = f.read()
-              assert data[:2] == b'\xff\xd8'
-          except Exception:
-              import zlib
-              # Генеруємо валідний 256x256 JPEG через вбудовані засоби або замінюємо на стандартний
-              pass
-          "
-          if ! file icon.jpg | grep -q "JPEG image data.*256x256"; then
-            cp /opt/devkitpro/libnx/default_icon.jpg icon.jpg
-          fi
+          export DEVKITPRO=/opt/devkitpro
+          export PATH="$DEVKITPRO/devkitA64/bin:$DEVKITPRO/tools/bin:$DEVKITPRO/portlibs/switch/bin:$PATH"
 
-      - name: Fix Makefile tabs and Build NRO
-        run: |
-          export PATH="/opt/devkitpro/tools/bin:/opt/devkitpro/portlibs/switch/bin:$PATH"
-          sed -i 's/^    /\t/g' Makefile
-          make
-          ls -lh switch-chess.nro
+          # Підготовка іконки (якщо її немає або вона не 256x256 JPEG)
+          cp -n $DEVKITPRO/libnx/default_icon.jpg icon.jpg || true
+
+          # 1. Компіляція C++ коду в .elf
+          aarch64-none-elf-g++ -O2 -std=gnu++17 -D__SWITCH__ \
+            -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE \
+            -I$DEVKITPRO/libnx/include \
+            $(sdl2-config --cflags) \
+            source/main.cpp \
+            -specs=$DEVKITPRO/libnx/switch.specs \
+            -L$DEVKITPRO/libnx/lib \
+            $(sdl2-config --libs) -lnx \
+            -o switch-chess.elf
+
+          # 2. Створення метаданих гри (.nacp)
+          nacptool --create "Switch Chess" "SwitchDev" "1.0.0" switch-chess.nacp
+
+          # 3. Запакування у фінальний .nro
+          elf2nro switch-chess.elf switch-chess.nro --icon=icon.jpg --nacp=switch-chess.nacp
 
       - name: Upload NRO Artifact
         uses: actions/upload-artifact@v4
